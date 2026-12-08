@@ -33,12 +33,8 @@ module.exports = function (ctx) {
     var bundleId = config.packageName();
     var projectRoot = ctx.opts.projectRoot;
     var iosPlatformPath = path.join(projectRoot, 'platforms', 'ios');
-
-    // cordova-ios v8 always names the Xcode project and build target "App".
-    // cordova-ios v7 uses the app name from config.xml.
-    var isSPM = fs.existsSync(path.join(iosPlatformPath, 'App.xcodeproj', 'project.pbxproj'));
-    var projectName = isSPM ? 'App' : config.name().normalize('NFD');
-    var xcodeProjectPath = path.join(iosPlatformPath, projectName + '.xcodeproj', 'project.pbxproj');
+    var projectName = 'App';
+    var xcodeProjectPath = path.join(iosPlatformPath, 'App.xcodeproj', 'project.pbxproj');
 
     if (!fs.existsSync(xcodeProjectPath)) {
         console.log('WARNING: Xcode project not found at ' + xcodeProjectPath + ', skipping NSE integration.');
@@ -47,12 +43,10 @@ module.exports = function (ctx) {
 
     var extensionDir = path.join(iosPlatformPath, EXTENSION_DIR_NAME);
     var entitlementsPath = path.join(iosPlatformPath, EXTENSION_NAME + '.entitlements');
-    var podfilePath = path.join(iosPlatformPath, 'Podfile');
     var mainInfoPlistPath = path.join(iosPlatformPath, projectName, projectName + '-Info.plist');
 
     var pluginDir = ctx.opts.plugin ? ctx.opts.plugin.dir : path.join(projectRoot, 'plugins', 'com-infobip-plugins-mobilemessaging');
     var resourcesDir = path.join(pluginDir, 'resources', 'ios');
-    var mmVersion = getMobileMessagingVersion(pluginDir);
 
     var swiftVersion = config.getPreference('SwiftVersion', 'ios');
     if (!swiftVersion) {
@@ -71,22 +65,14 @@ module.exports = function (ctx) {
 
     var existingTarget = xcodeProject.pbxTargetByName(EXTENSION_NAME);
     if (!existingTarget) {
-        if (isSPM) {
-            addExtensionTargetSPM(xcodeProject, bundleId);
-        } else {
-            addExtensionTarget(xcodeProject);
-        }
+        addExtensionTargetSPM(xcodeProject, bundleId);
         updateExtensionBuildSettings(xcodeProject, projectName, bundleId);
         addSourceToExtension(xcodeProject);
         renameEmbedPhase(xcodeProject);
         setTargetAttributes(xcodeProject);
 
-        if (isSPM) {
-            console.log('Infobip: Using SPM path for ' + EXTENSION_NAME);
-            addSPMFrameworkToExtension(xcodeProject, iosPlatformPath);
-        } else {
-            console.log('Infobip: Using CocoaPods path for ' + EXTENSION_NAME);
-        }
+        console.log('Infobip: Using SPM path for ' + EXTENSION_NAME);
+        addSPMFrameworkToExtension(xcodeProject, iosPlatformPath);
 
         var pbxContent = xcodeProject.writeSync();
         pbxContent = fixBuildConfigOrdering(pbxContent, projectName);
@@ -95,17 +81,9 @@ module.exports = function (ctx) {
         console.log('Infobip: Extension target already exists, skipping Xcode project modifications.');
     }
 
-    // Step 3: Update main app entitlements with app group
+    // Update main app entitlements and Info.plist with the App Group.
     updateMainEntitlements(iosPlatformPath, projectName, appGroup, plist);
-
-    // Step 4: Set app group in main Info.plist
     setAppGroupInInfoPlist(mainInfoPlistPath, appGroup, plist);
-
-    // Step 5 & 6: CocoaPods only — SPM resolves packages via the workspace
-    if (!isSPM) {
-        modifyPodfile(podfilePath, projectName, mmVersion);
-        runPodInstall(iosPlatformPath);
-    }
 
     console.log('Infobip: Notification Service Extension integration complete');
     console.log('-----------------------------');
@@ -139,19 +117,6 @@ function createExtensionFiles(extensionDir, entitlementsPath, appGroup, resource
         console.log('Infobip: Created ' + EXTENSION_NAME + '.entitlements');
     }
     fs.writeFileSync(entitlementsPath, plist.build(entitlementsObj), 'utf-8');
-}
-
-// CocoaPods path: uses xcode module's built-in addTarget()
-function addExtensionTarget(xcodeProject) {
-    console.log('Infobip: Creating extension target: ' + EXTENSION_NAME);
-    xcodeProject.addTarget(EXTENSION_NAME, 'app_extension', EXTENSION_DIR_NAME);
-
-    var nativeTargets = xcodeProject.pbxNativeTargetSection();
-    var extensionTargetUuid = findExtensionTargetUuid(nativeTargets);
-    if (extensionTargetUuid) {
-        xcodeProject.addBuildPhase([], 'PBXSourcesBuildPhase', 'Sources', extensionTargetUuid);
-        xcodeProject.addBuildPhase([], 'PBXFrameworksBuildPhase', 'Frameworks', extensionTargetUuid);
-    }
 }
 
 // SPM path: manual target construction to avoid xcode module's addTarget() which
@@ -491,47 +456,6 @@ function setAppGroupInInfoPlist(mainInfoPlistPath, appGroup, plist) {
     infoPlist['com.mobilemessaging.app_group'] = appGroup;
     fs.writeFileSync(mainInfoPlistPath, plist.build(infoPlist), 'utf-8');
     console.log('Infobip: Set com.mobilemessaging.app_group in Info.plist');
-}
-
-function modifyPodfile(podfilePath, projectName, mmVersion) {
-    if (!fs.existsSync(podfilePath)) return;
-
-    var podfileContent = fs.readFileSync(podfilePath, 'utf-8');
-    if (podfileContent.indexOf("target '" + EXTENSION_NAME + "'") !== -1) {
-        return;
-    }
-
-    var podLine = mmVersion
-        ? "\tpod 'MobileMessagingNotificationExtension', '" + mmVersion + "'\n"
-        : "\tpod 'MobileMessagingNotificationExtension'\n";
-
-    var extensionBlock = "\ntarget '" + EXTENSION_NAME + "' do\n" +
-        "\tproject '" + projectName + ".xcodeproj'\n" +
-        podLine +
-        "end\n";
-
-    podfileContent += extensionBlock;
-    fs.writeFileSync(podfilePath, podfileContent, 'utf-8');
-    console.log('Infobip: Added extension target to Podfile');
-}
-
-function runPodInstall(iosPlatformPath) {
-    var execSync = require('child_process').execSync;
-    try {
-        console.log('Infobip: Running pod install...');
-        execSync('pod install', { cwd: iosPlatformPath, stdio: 'inherit' });
-    } catch (e) {
-        console.log('WARNING: pod install failed: ' + (e.message || e) + '. Run manually in: ' + iosPlatformPath);
-    }
-}
-
-function getMobileMessagingVersion(pluginDir) {
-    var pluginXmlPath = path.join(pluginDir, 'plugin.xml');
-    if (!fs.existsSync(pluginXmlPath)) return null;
-
-    var content = fs.readFileSync(pluginXmlPath, 'utf-8');
-    var match = content.match(/<pod\s+name="MobileMessaging"\s+spec="([^"]+)"/);
-    return match ? match[1] : null;
 }
 
 function fixBuildConfigOrdering(pbxContent, projectName) {

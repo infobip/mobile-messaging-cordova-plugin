@@ -15,14 +15,12 @@ The document describes library integration steps for your Cordova project.
 - node (version 20.17.0 or higher)
 
 For iOS project:
-- Xcode 16.x
+- Xcode 16 or newer
 - Minimum deployment target 15.0
-- If using CocoaPods: 
-    - [cordova-ios@7.1.1](https://cordova.apache.org/announcements/2024/07/24/cordova-ios-7.1.1.html) 
-    - Cocoapods 1.14.x
-- If using Swift Package Manager (SPM):
-    - [cordova-ios@8.x.x](https://cordova.apache.org/announcements/2025/11/23/cordova-ios-8.0.0.html)
-    - Cocoapods 1.16.x (this requirement will be removed in future releases, once the CocoaPods Trunk permanently becomes read-only)
+- [cordova-ios 8.0.0 or higher](https://cordova.apache.org/announcements/2025/11/23/cordova-ios-8.0.0.html) for plugin 9.x (Swift Package Manager)
+
+> ### Notice
+> CocoaPods integration (cordova-ios v7) is **DEPRECATED** and not supported from plugin version 9.0.0 onwards. If you can't upgrade to cordova-ios 8 yet, stay on plugin version 8.x, see the [migration guide to version 9.0.x](https://github.com/infobip/mobile-messaging-cordova-plugin/wiki/Migration-to-version-9.0.x).
 
 For Android project: 
 - Android Studio
@@ -83,8 +81,8 @@ This guide is designed to get you up and running with Mobile Messaging SDK plugi
             $ cordova build ios
             ```
 
-        > ### Notice (CocoaPods and Swift Package Manager integration):
-        > From version `8.5.0`, the plugin supports both **Swift Package Manager** ([cordova-ios@8.x.x](https://cordova.apache.org/announcements/2025/11/23/cordova-ios-8.0.0.html) and above) and **CocoaPods** (cordova-ios v7). The correct integration is selected automatically, and no extra configuration is needed. After December 2nd 2026, CocoaPods will permanently become read-only so migration to SPM in recommended to get the latest plugin updates. See the [Swift Package Manager integration guide](https://github.com/infobip/mobile-messaging-cordova-plugin/wiki/Swift-Package-Manager-integration) for details on migrating from CocoaPods to Swift Package Manager.
+        > ### Notice (Swift Package Manager integration):
+        > Plugin 9.x resolves its iOS dependencies through Swift Package Manager, including the optional notification extension. No manual AppDelegate setup is required for the standard Cordova integration. If you are upgrading from cordova-ios 7 with plugin 8.x, follow the [9.0.x migration guide](https://github.com/infobip/mobile-messaging-cordova-plugin/wiki/Migration-to-version-9.0.x) and the [Swift Package Manager integration guide](https://github.com/infobip/mobile-messaging-cordova-plugin/wiki/Swift-Package-Manager-integration).
 
     2. **Android**: 
        1. Get the Firebase configuration file (google-services.json) as described in <a href="https://firebase.google.com/docs/android/setup#add-config-file" target="_blank">`Firebase documentation`</a> and put it to the root application folder.
