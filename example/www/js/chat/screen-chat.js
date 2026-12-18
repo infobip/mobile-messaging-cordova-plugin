@@ -39,6 +39,7 @@
             this.rootNode = utils.fromTemplate("screen-chat");
             this.personalizationFormNode = this.rootNode.querySelector("form.personalization-data");
             this.showChatButtonNode = this.rootNode.querySelector("button#showChat");
+            this.showDarkChatButtonNode = this.rootNode.querySelector("button#showDarkChat");
             this.showCustomizedChatButtonNode = this.rootNode.querySelector("button#showCustomizedChat");
 
             this.personalizationFormNode.addEventListener("submit", function (evt) {
@@ -71,7 +72,20 @@
                 // Check if chat is available before showing
                 MobileMessaging.isChatAvailable(function(isAvailable) {
                     if (isAvailable) {
-                        MobileMessaging.showChat();
+                        MobileMessaging.setUIMode('light', function () {
+                            MobileMessaging.showChat();
+                        }, console.error);
+                    } else {
+                        alert('In-app chat is currently not available. Please try again later.');
+                    }
+                });
+            });
+            this.showDarkChatButtonNode.addEventListener("click", function () {
+                MobileMessaging.isChatAvailable(function(isAvailable) {
+                    if (isAvailable) {
+                        MobileMessaging.setUIMode('dark', function () {
+                            MobileMessaging.showChat();
+                        }, console.error);
                     } else {
                         alert('In-app chat is currently not available. Please try again later.');
                     }

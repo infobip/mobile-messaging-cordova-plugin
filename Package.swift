@@ -2,7 +2,7 @@
 
 import PackageDescription
 
-let mmSdkVersion: Version = "16.0.0"
+let mmSdkVersion: Version = "16.1.1"
 let cordovaIosVersion: Version = "8.1.0"
 
 let package = Package(

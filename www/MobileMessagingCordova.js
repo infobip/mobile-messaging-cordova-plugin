@@ -850,6 +850,19 @@ MobileMessagingCordova.prototype.isChatAvailable = function (resultCallback) {
 };
 
 /**
+ * Sets the global in-app chat color mode before opening chat on Android.
+ * On iOS, also updates the current chat.
+ *
+ * @name setUIMode
+ * @param {String} mode - 'auto', 'light', or 'dark'.
+ * @param {Function} successCallback - Called after the mode is set.
+ * @param {Function} errorCallback - Called if the mode cannot be set.
+ */
+MobileMessagingCordova.prototype.setUIMode = function (mode, successCallback, errorCallback) {
+    cordova.exec(successCallback, errorCallback, 'MobileMessagingCordova', 'setUIMode', [mode]);
+};
+
+/**
  * Sets chat language.
  *
  * @name setLanguage
@@ -909,6 +922,7 @@ MobileMessagingCordova.prototype.cleanup = function (callback, errorCallback) {
 /**
  * Sets chat customization.
  *
+ * @deprecated Legacy design only. Use the new design with setUIMode() instead.
  * @name setChatCustomization
  * @param {Object} customization - Chat customization JSON object.
  * @param {Function} successCallback - Success callback.
@@ -919,7 +933,8 @@ MobileMessagingCordova.prototype.setChatCustomization = function(customization, 
 };
 
 /**
-* Sets widget theme.
+* Sets a named widget theme for the legacy chat design.
+* @deprecated Legacy design only. Use the new design with setUIMode() instead.
 *
 * @name setWidgetTheme
 * @param {String} widgetTheme - Widget theme name.

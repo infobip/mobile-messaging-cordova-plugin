@@ -1146,6 +1146,26 @@ extension MobileMessagingCordova: MMInAppChatDelegate {
         self.commandDelegate.sendSuccess(for: command)
     }
 
+    func setUIMode(_ command: CDVInvokedUrlCommand) {
+        guard let modeName = command.arguments.first as? String else {
+            commandDelegate?.send(errorText: "Could not retrieve chat UI mode from arguments", for: command)
+            return
+        }
+        guard ["auto", "light", "dark"].contains(modeName) else {
+            commandDelegate?.send(errorText: "Chat UI mode must be auto, light, or dark", for: command)
+            return
+        }
+        Task { @MainActor in
+            switch modeName {
+            case "auto": MobileMessaging.inAppChat?.setUIMode(.auto)
+            case "light": MobileMessaging.inAppChat?.setUIMode(.light)
+            case "dark": MobileMessaging.inAppChat?.setUIMode(.dark)
+            default: break
+            }
+            self.commandDelegate?.sendSuccess(for: command)
+        }
+    }
+
     func setLanguage(_ command: CDVInvokedUrlCommand) {
         guard let localeString = command.arguments[0] as? String else {
             self.commandDelegate?.send(errorText: "Could not retrieve locale string from arguments", for: command)

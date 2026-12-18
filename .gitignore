@@ -10,6 +10,7 @@
 /example/platforms/
 /example/package-lock.json
 /example/google-services.json
+/example/agconnect-services.json
 
 # IDEA
 /example/.idea/

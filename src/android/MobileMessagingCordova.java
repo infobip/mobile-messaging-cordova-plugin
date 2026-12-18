@@ -91,6 +91,7 @@ import org.infobip.mobile.messaging.chat.view.InAppChatErrorsHandler;
 import org.infobip.mobile.messaging.chat.view.styles.InAppChatTheme;
 import org.infobip.mobile.messaging.chat.view.styles.PluginChatCustomization;
 import org.infobip.mobile.messaging.chat.view.styles.PluginChatCustomization.DrawableLoader;
+import org.infobip.mobile.messaging.chat.view.styles.InAppChatUiMode;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -170,6 +171,7 @@ public class MobileMessagingCordova extends CordovaPlugin {
     private static final String FUNCTION_INAPP_CHAT_IS_AVAILABLE = "isChatAvailable";
     private static final String FUNCTION_INAPP_CHAT_RESET_MESSAGE_COUNTER = "resetMessageCounter";
     private static final String FUNCTION_INAPP_CHAT_SET_LANGUAGE = "setLanguage";
+    private static final String FUNCTION_INAPP_CHAT_SET_UI_MODE = "setUIMode";
     private static final String FUNCTION_INAPP_CHAT_SEND_CONTEXTUAL_DATA = "sendContextualData";
     private static final String FUNCTION_INAPP_CHAT_SET_JWT = "setChatJwt";
     private static final String FUNCTION_INAPP_CHAT_SET_JWT_PROVIDER = "setChatJwtProvider";
@@ -502,6 +504,9 @@ public class MobileMessagingCordova extends CordovaPlugin {
             return true;
         } else if (FUNCTION_INAPP_CHAT_SET_LANGUAGE.equals(action)) {
             setLanguage(args, callbackContext);
+            return true;
+        } else if (FUNCTION_INAPP_CHAT_SET_UI_MODE.equals(action)) {
+            setUIMode(args, callbackContext);
             return true;
         } else if (FUNCTION_INAPP_CHAT_SEND_CONTEXTUAL_DATA.equals(action)) {
             sendContextualData(args, callbackContext);
@@ -979,6 +984,28 @@ public class MobileMessagingCordova extends CordovaPlugin {
 
     private void isChatAvailable(final JSONArray args, final CallbackContext callbackContext) {
         sendCallbackWithResult(callbackContext, new PluginResult(PluginResult.Status.OK, InAppChat.getInstance(cordova.getActivity().getApplication()).isChatAvailable()));
+    }
+
+    private void setUIMode(final JSONArray args, final CallbackContext callbackContext) {
+        final String mode;
+        try {
+            mode = resolveStringParameter(args);
+        } catch (Exception e) {
+            CordovaLogger.e(TAG, "Could not retrieve chat UI mode from arguments", e);
+            sendCallbackError(callbackContext, "Could not retrieve chat UI mode from arguments");
+            return;
+        }
+        if (!"auto".equals(mode) && !"light".equals(mode) && !"dark".equals(mode)) {
+            sendCallbackError(callbackContext, "Chat UI mode must be auto, light, or dark");
+            return;
+        }
+        try {
+            InAppChatUiMode inAppChatUiMode = InAppChatUiMode.valueOf(mode.toUpperCase(Locale.ROOT));
+            InAppChat.getInstance(cordova.getActivity().getApplication()).setUiMode(inAppChatUiMode);
+            callbackContext.success();
+        } catch (Exception e) {
+            sendCallbackError(callbackContext, "Cannot set in-app chat UI mode: " + e.getMessage());
+        }
     }
 
     private void setLanguage(final JSONArray args, final CallbackContext callbackContext) {

@@ -49,14 +49,16 @@ android {
 // apply plugin: 'com.huawei.agconnect'
 
 dependencies {
-    def mmHmsVersion = '9.6.0'
-    def mmFcmVersion = '16.7.0'
+    def mmHmsVersion = '9.7.0'
+    def mmFcmVersion = '16.9.0'
     // Modified by scripts/hms_fix_dependencies.js . To enable run: cordova build android --hms
     def isHmsBuild = false
 
     // Android dependencies start
     if (!isHmsBuild) {
-        implementation "com.infobip:infobip-mobile-messaging-android-chat-sdk:$mmFcmVersion@aar"
+        implementation("com.infobip:infobip-mobile-messaging-android-chat-sdk:$mmFcmVersion@aar") {
+            transitive = true
+        }
         implementation "com.infobip:infobip-mobile-messaging-android-inbox-sdk:$mmFcmVersion@aar"
         implementation("com.infobip:infobip-mobile-messaging-android-sdk:$mmFcmVersion@aar") {
             transitive = true;
@@ -73,7 +75,9 @@ dependencies {
 
     // Hms dependencies start
     if (isHmsBuild) {
-        implementation "com.infobip:infobip-mobile-messaging-huawei-chat-sdk:$mmHmsVersion@aar"
+        implementation("com.infobip:infobip-mobile-messaging-huawei-chat-sdk:$mmHmsVersion@aar") {
+            transitive = true
+        }
         implementation "com.infobip:infobip-mobile-messaging-huawei-inbox-sdk:$mmHmsVersion@aar"
         implementation("com.infobip:infobip-mobile-messaging-huawei-sdk:$mmHmsVersion@aar") {
             transitive = true;
